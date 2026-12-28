@@ -4,37 +4,67 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FaceSpark AI Reality Camera</title>
+<title>FaceSpark Reality Camera</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#070b14;color:white;font-family:Arial}
-#screen{height:100dvh;width:100vw;position:relative;overflow:hidden}
-video,canvas{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+body{
+ margin:0;background:#080a12;color:white;
+ font-family:Arial,sans-serif;overflow:hidden
+}
+#screen{position:relative;width:100vw;height:100dvh;background:#080a12}
+video,canvas{
+ position:absolute;width:100%;height:100%;
+ object-fit:cover;transform:scaleX(-1)
+}
 canvas{pointer-events:none}
-header{position:absolute;top:0;left:0;right:0;padding:22px;display:flex;justify-content:space-between;background:linear-gradient(#000b,transparent);z-index:2}
-.logo{font-size:24px;font-weight:bold;color:#65efff}
-#status{font-size:12px;color:#b8faff}
-#message{position:absolute;top:48%;width:100%;text-align:center;color:#d5eaff;z-index:2}
-.controls{position:absolute;bottom:35px;width:100%;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;z-index:3;padding:0 8px}
-button{padding:14px 16px;border-radius:30px;border:1px solid #65efff;background:#102337;color:white;font-size:13px}
-#start{background:#00d5e8;color:#00131b;font-weight:bold}
-#capture{background:#fff;color:#07101a;font-weight:bold;border:3px solid #65efff}
+header{
+ position:absolute;top:0;left:0;right:0;
+ padding:22px;display:flex;justify-content:space-between;
+ z-index:3;background:linear-gradient(#0009,transparent)
+}
+.logo{font-size:24px;font-weight:bold;color:#a7f3ff}
+#status{font-size:12px;color:#b9f8ff}
+.controls{
+ position:absolute;bottom:35px;left:0;right:0;
+ display:flex;align-items:center;justify-content:space-evenly;
+ z-index:4;padding:0 25px
+}
+.tool{
+ width:48px;height:48px;border-radius:50%;
+ border:1px solid #ffffff88;background:#17202e;
+ color:white;font-size:20px;
+ display:flex;align-items:center;justify-content:center
+}
+#capture{
+ width:76px;height:76px;border-radius:50%;
+ background:white;border:5px solid #a7f3ff;
+ box-shadow:0 0 18px #4deaff88
+}
+#gallery{display:none}
+#message{
+ position:absolute;top:48%;width:100%;text-align:center;
+ color:white;z-index:2;pointer-events:none
+}
 </style>
 </head>
 <body>
 <div id="screen">
-<video id="camera" autoplay playsinline muted></video>
-<canvas id="overlay"></canvas>
-<header>
-<div class="logo">FaceSpark ✦</div>
-<div id="status">AI ENGINE: OFF</div>
-</header>
-<div id="message">Your Reality. Reimagined.</div>
-<div class="controls">
-<button id="start">START CAMERA</button>
-<button id="capture">● PHOTO</button>
-<button id="switch">FLIP</button>
-</div>
+ <video id="camera" autoplay playsinline muted></video>
+ <canvas id="overlay"></canvas>
+
+ <header>
+  <div class="logo">FaceSpark ✦</div>
+  <div id="status">AI STARTING...</div>
+ </header>
+
+ <div id="message">Your Reality. Reimagined.</div>
+
+ <div class="controls">
+  <button class="tool" id="gallery" aria-label="Gallery">▧</button>
+  <button id="capture" aria-label="Take photo"></button>
+  <button class="tool" id="switch" aria-label="Flip camera">↻</button>
+ </div>
+ <input id="filePicker" type="file" accept="image/*" hidden>
 </div>
 
 <script type="module">
@@ -48,6 +78,7 @@ const canvas=document.getElementById("overlay");
 const ctx=canvas.getContext("2d");
 const status=document.getElementById("status");
 const message=document.getElementById("message");
+const capture=document.getElementById("capture");
 
 let tracker=null;
 let stream=null;
@@ -69,7 +100,7 @@ async function setupAI(){
   numFaces:1,
   outputFaceBlendshapes:true
  });
- status.textContent="AI ENGINE: READY";
+ status.textContent="AI READY";
 }
 
 function resize(){
@@ -88,29 +119,30 @@ async function startCamera(){
 
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
-   video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}
+   video:{
+    facingMode:facing,
+    width:{ideal:1280},
+    height:{ideal:720}
+   }
   });
-
   video.srcObject=stream;
   await video.play();
   resize();
   message.style.display="none";
   running=true;
   busy=false;
-  status.textContent="REALITY ENGINE: ACTIVE";
   requestAnimationFrame(render);
  }catch(error){
   busy=false;
-  status.textContent="CAMERA ERROR";
+  status.textContent="CAMERA PERMISSION NEEDED";
   message.style.display="block";
-  message.textContent="Allow camera permission and check internet.";
+  message.textContent="Allow camera access and reload";
   console.error(error);
  }
 }
 
 function render(){
  if(!running)return;
-
  if(video.readyState>=2 && tracker){
   const result=tracker.detectForVideo(video,performance.now());
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -129,36 +161,34 @@ function render(){
    for(const face of result.faceLandmarks){
     ctx.fillStyle="#62f5ff";
     for(const p of face){
-     const x=(p.x*vw*scale+ox)*dpr;
-     const y=(p.y*vh*scale+oy)*dpr;
      ctx.beginPath();
-     ctx.arc(x,y,1.5*dpr,0,Math.PI*2);
+     ctx.arc(
+      (p.x*vw*scale+ox)*dpr,
+      (p.y*vh*scale+oy)*dpr,
+      1.5*dpr,0,Math.PI*2
+     );
      ctx.fill();
     }
    }
   }else{
-   status.textContent="SCANNING REALITY...";
+   status.textContent="SCANNING REALITY";
   }
  }
  requestAnimationFrame(render);
 }
 
-// PHOTO CAPTURE
-document.getElementById("capture").onclick=()=>{
- if(!running || video.readyState<2){
-  status.textContent="START CAMERA FIRST";
+capture.onclick=()=>{
+ if(!running||video.readyState<2){
+  status.textContent="CAMERA NOT READY";
   return;
  }
-
  const w=canvas.clientWidth;
  const h=canvas.clientHeight;
  const vw=video.videoWidth;
  const vh=video.videoHeight;
-
  const output=document.createElement("canvas");
  output.width=w*2;
  output.height=h*2;
-
  const out=output.getContext("2d");
 
  const scale=Math.max(w/vw,h/vh);
@@ -175,10 +205,7 @@ document.getElementById("capture").onclick=()=>{
  out.restore();
 
  output.toBlob(blob=>{
-  if(!blob){
-   status.textContent="PHOTO FAILED";
-   return;
-  }
+  if(!blob)return;
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;
@@ -186,17 +213,28 @@ document.getElementById("capture").onclick=()=>{
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
   status.textContent="PHOTO SAVED";
- }, "image/png");
+ },"image/png");
 };
-
-document.getElementById("start").onclick=startCamera;
 
 document.getElementById("switch").onclick=()=>{
  facing=facing==="user"?"environment":"user";
  if(stream)startCamera();
 };
 
+document.getElementById("gallery").onclick=()=>{
+ document.getElementById("filePicker").click();
+};
+
+document.getElementById("filePicker").onchange=e=>{
+ const file=e.target.files[0];
+ if(file){
+  const url=URL.createObjectURL(file);
+  window.open(url,"_blank");
+ }
+};
+
 window.addEventListener("resize",resize);
+startCamera();
 </script>
 </body>
 </html>

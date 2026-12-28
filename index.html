@@ -15,9 +15,10 @@ header{position:absolute;top:0;left:0;right:0;padding:22px;display:flex;justify-
 .logo{font-size:24px;font-weight:bold;color:#65efff}
 #status{font-size:12px;color:#b8faff}
 #message{position:absolute;top:48%;width:100%;text-align:center;color:#d5eaff;z-index:2}
-.controls{position:absolute;bottom:35px;width:100%;display:flex;justify-content:center;gap:14px;z-index:3}
-button{padding:15px 22px;border-radius:30px;border:1px solid #65efff;background:#102337;color:white;font-size:15px}
+.controls{position:absolute;bottom:35px;width:100%;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;z-index:3;padding:0 8px}
+button{padding:14px 16px;border-radius:30px;border:1px solid #65efff;background:#102337;color:white;font-size:13px}
 #start{background:#00d5e8;color:#00131b;font-weight:bold}
+#capture{background:#fff;color:#07101a;font-weight:bold;border:3px solid #65efff}
 </style>
 </head>
 <body>
@@ -31,7 +32,8 @@ button{padding:15px 22px;border-radius:30px;border:1px solid #65efff;background:
 <div id="message">Your Reality. Reimagined.</div>
 <div class="controls">
 <button id="start">START CAMERA</button>
-<button id="switch">FLIP CAMERA</button>
+<button id="capture">● PHOTO</button>
+<button id="switch">FLIP</button>
 </div>
 </div>
 
@@ -56,7 +58,7 @@ let busy=false;
 async function setupAI(){
  status.textContent="LOADING AI...";
  const vision=await FilesetResolver.forVisionTasks(
-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+ "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
  );
  tracker=await FaceLandmarker.createFromOptions(vision,{
   baseOptions:{
@@ -95,6 +97,7 @@ async function startCamera(){
   message.style.display="none";
   running=true;
   busy=false;
+  status.textContent="REALITY ENGINE: ACTIVE";
   requestAnimationFrame(render);
  }catch(error){
   busy=false;
@@ -107,6 +110,7 @@ async function startCamera(){
 
 function render(){
  if(!running)return;
+
  if(video.readyState>=2 && tracker){
   const result=tracker.detectForVideo(video,performance.now());
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -138,6 +142,52 @@ function render(){
  }
  requestAnimationFrame(render);
 }
+
+// PHOTO CAPTURE
+document.getElementById("capture").onclick=()=>{
+ if(!running || video.readyState<2){
+  status.textContent="START CAMERA FIRST";
+  return;
+ }
+
+ const w=canvas.clientWidth;
+ const h=canvas.clientHeight;
+ const vw=video.videoWidth;
+ const vh=video.videoHeight;
+
+ const output=document.createElement("canvas");
+ output.width=w*2;
+ output.height=h*2;
+
+ const out=output.getContext("2d");
+
+ const scale=Math.max(w/vw,h/vh);
+ const cropW=w/scale;
+ const cropH=h/scale;
+ const sx=(vw-cropW)/2;
+ const sy=(vh-cropH)/2;
+
+ out.save();
+ out.translate(output.width,0);
+ out.scale(-1,1);
+ out.drawImage(video,sx,sy,cropW,cropH,0,0,output.width,output.height);
+ out.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,output.width,output.height);
+ out.restore();
+
+ output.toBlob(blob=>{
+  if(!blob){
+   status.textContent="PHOTO FAILED";
+   return;
+  }
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download="FaceSpark-Photo.png";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  status.textContent="PHOTO SAVED";
+ }, "image/png");
+};
 
 document.getElementById("start").onclick=startCamera;
 

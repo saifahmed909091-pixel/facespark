@@ -5,74 +5,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FaceSpark AI Camera</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080a12;color:white;
- font-family:Arial,sans-serif;overflow:hidden
-}
-#screen{
- position:relative;width:100vw;height:100dvh;
- background:#080a12;overflow:hidden
-}
-video,#overlay{
- position:absolute;width:100%;height:100%;
- object-fit:cover;transform:scaleX(-1)
-}
+body{margin:0;background:#080a12;color:white;font-family:Arial,sans-serif;overflow:hidden}
+#screen{position:relative;width:100vw;height:100dvh;overflow:hidden;background:#080a12}
+video,#overlay{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #overlay{pointer-events:none}
-header{
- position:absolute;top:0;left:0;right:0;
- padding:20px;display:flex;
- justify-content:space-between;z-index:5;
- background:linear-gradient(#000b,transparent)
-}
+header{position:absolute;top:0;left:0;right:0;padding:20px;display:flex;justify-content:space-between;align-items:center;z-index:5;background:linear-gradient(#000b,transparent)}
 .logo{font-size:25px;font-weight:bold;color:#8df5ff}
 #status{font-size:11px;color:#9ff6ff}
-#message{
- position:absolute;top:43%;width:100%;
- text-align:center;z-index:2;
- color:white;pointer-events:none
-}
-.bottom{
- position:absolute;bottom:20px;left:0;right:0;
- z-index:5;text-align:center
-}
-.filters{
- display:flex;gap:10px;overflow-x:auto;
- padding:12px 15px;scrollbar-width:none;
- justify-content:flex-start
-}
+#faceToggle{position:absolute;top:75px;right:15px;z-index:6;border:1px solid #8df5ff;background:#10232d;color:#8df5ff;border-radius:20px;padding:10px 15px;font-weight:bold}
+#faceToggle.off{background:#401b25;color:#ff9aa8;border-color:#ff7085}
+#message{position:absolute;top:43%;width:100%;text-align:center;z-index:2;pointer-events:none}
+.bottom{position:absolute;bottom:20px;left:0;right:0;z-index:5;text-align:center}
+.filters{display:flex;gap:10px;overflow-x:auto;padding:12px 15px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
-.filter{
- flex-shrink:0;padding:10px 15px;
- border-radius:22px;border:1px solid #ffffff55;
- background:#17202e;color:white;font-size:12px
-}
-.filter.active{
- background:#a7f3ff;color:#081018;
- border-color:#a7f3ff;font-weight:bold
-}
-.controls{
- display:flex;align-items:center;
- justify-content:space-evenly;padding:10px 25px
-}
-.tool{
- width:48px;height:48px;border-radius:50%;
- border:1px solid #ffffff66;
- background:#17202e;color:white;font-size:21px
-}
-#capture{
- width:76px;height:76px;border-radius:50%;
- background:white;border:5px solid #9df5ff;
- box-shadow:0 0 20px #4deaff88
-}
+.filter{flex-shrink:0;padding:10px 15px;border-radius:22px;border:1px solid #ffffff55;background:#17202e;color:white;font-size:12px}
+.filter.active{background:#a7f3ff;color:#081018;border-color:#a7f3ff;font-weight:bold}
+.controls{display:flex;align-items:center;justify-content:space-evenly;padding:10px 25px}
+.tool{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff66;background:#17202e;color:white;font-size:21px}
+#capture{width:76px;height:76px;border-radius:50%;background:white;border:5px solid #9df5ff;box-shadow:0 0 20px #4deaff88}
 </style>
 </head>
-
 <body>
 <div id="screen">
-
 <video id="camera" autoplay playsinline muted></video>
 <canvas id="overlay"></canvas>
 
@@ -81,10 +37,10 @@ header{
  <div id="status">STARTING AI...</div>
 </header>
 
+<button id="faceToggle">FACE AI ON</button>
 <div id="message">Your Reality. Reimagined.</div>
 
 <div class="bottom">
-
  <div class="filters">
   <button class="filter active" data-filter="none">Natural</button>
   <button class="filter" data-filter="brightness(1.18) saturate(1.2)">Glow</button>
@@ -93,25 +49,19 @@ header{
   <button class="filter" data-filter="grayscale(1)">B&W</button>
   <button class="filter" data-filter="saturate(1.8) contrast(1.08)">Vivid</button>
  </div>
-
  <div class="controls">
   <button class="tool" id="gallery">▧</button>
   <button id="capture"></button>
   <button class="tool" id="switch">↻</button>
  </div>
-
 </div>
 
 <input id="filePicker" type="file" accept="image/*" hidden>
-
 </div>
 
 <script type="module">
-
 import {
- FaceLandmarker,
- ObjectDetector,
- FilesetResolver
+ FaceLandmarker,ObjectDetector,FilesetResolver
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const video=document.getElementById("camera");
@@ -119,16 +69,13 @@ const canvas=document.getElementById("overlay");
 const ctx=canvas.getContext("2d");
 const status=document.getElementById("status");
 const message=document.getElementById("message");
+const faceToggle=document.getElementById("faceToggle");
 
-let tracker=null;
-let detector=null;
-let stream=null;
-let facing="user";
-let running=false;
-let busy=false;
-let currentFilter="none";
-let lastDetection=0;
-let latestObjects=[];
+let tracker=null,detector=null,stream=null;
+let facing="user",running=false,busy=false;
+let faceEnabled=true,currentFilter="none";
+let lastDetection=0,latestObjects=[];
+let lastFaceResult=null;
 
 function resize(){
  const dpr=window.devicePixelRatio||1;
@@ -138,7 +85,6 @@ function resize(){
 
 async function setupAI(){
  status.textContent="LOADING AI...";
-
  const vision=await FilesetResolver.forVisionTasks(
  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
  );
@@ -174,7 +120,6 @@ async function setupAI(){
  }catch(e){
   console.log("Object detector unavailable",e);
  }
-
  status.textContent="AI READY";
 }
 
@@ -185,10 +130,7 @@ async function startCamera(){
 
  try{
   if(!tracker)await setupAI();
-
-  if(stream){
-   stream.getTracks().forEach(t=>t.stop());
-  }
+  if(stream)stream.getTracks().forEach(t=>t.stop());
 
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
@@ -201,12 +143,10 @@ async function startCamera(){
 
   video.srcObject=stream;
   await video.play();
-
   resize();
   message.style.display="none";
   running=true;
   busy=false;
-
   requestAnimationFrame(render);
 
  }catch(error){
@@ -221,13 +161,8 @@ async function startCamera(){
 function render(){
  if(!running)return;
 
- if(video.readyState>=2 && tracker){
-
+ if(video.readyState>=2){
   const now=performance.now();
-  const faceResult=tracker.detectForVideo(video,now);
-
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
   const dpr=window.devicePixelRatio||1;
   const vw=video.videoWidth;
   const vh=video.videoHeight;
@@ -237,28 +172,40 @@ function render(){
   const ox=(cw-vw*scale)/2;
   const oy=(ch-vh*scale)/2;
 
-  if(faceResult.faceLandmarks.length){
-   status.textContent="FACE DETECTED";
+  ctx.clearRect(0,0,canvas.width,canvas.height);
 
-   for(const face of faceResult.faceLandmarks){
-    ctx.fillStyle="#62f5ff";
+  if(faceEnabled&&tracker){
+   try{
+    const result=tracker.detectForVideo(video,now);
+    lastFaceResult=result;
 
-    for(const p of face){
-     ctx.beginPath();
-     ctx.arc(
-      (p.x*vw*scale+ox)*dpr,
-      (p.y*vh*scale+oy)*dpr,
-      1.3*dpr,0,Math.PI*2
-     );
-     ctx.fill();
+    if(result.faceLandmarks.length){
+     status.textContent="FACE DETECTED";
+     for(const face of result.faceLandmarks){
+      ctx.fillStyle="#62f5ff";
+      for(const p of face){
+       ctx.beginPath();
+       ctx.arc(
+        (p.x*vw*scale+ox)*dpr,
+        (p.y*vh*scale+oy)*dpr,
+        1.3*dpr,0,Math.PI*2
+       );
+       ctx.fill();
+      }
+     }
+    }else{
+     status.textContent="SCANNING FACE";
     }
+   }catch(e){
+    status.textContent="FACE AI ERROR";
+    console.log(e);
    }
-
   }else{
-   status.textContent="SCANNING FACE";
+   status.textContent="FACE AI OFF";
+   lastFaceResult=null;
   }
 
-  if(detector && now-lastDetection>250){
+  if(detector&&now-lastDetection>250){
    lastDetection=now;
    try{
     const result=detector.detectForVideo(video,now);
@@ -290,23 +237,29 @@ function render(){
    }
   }
  }
-
  requestAnimationFrame(render);
 }
 
+// FACE AI ON/OFF
+faceToggle.onclick=()=>{
+ faceEnabled=!faceEnabled;
+ faceToggle.textContent=faceEnabled?"FACE AI ON":"FACE AI OFF";
+ faceToggle.classList.toggle("off",!faceEnabled);
+ if(!faceEnabled){
+  lastFaceResult=null;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  status.textContent="FACE AI OFF";
+ }
+};
+
 // FILTERS
 document.querySelectorAll(".filter").forEach(button=>{
- button.addEventListener("click",()=>{
-  document.querySelectorAll(".filter").forEach(b=>{
-   b.classList.remove("active");
-  });
-
+ button.onclick=()=>{
+  document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));
   button.classList.add("active");
   currentFilter=button.dataset.filter;
-
-  video.style.filter=
-   currentFilter==="none"?"none":currentFilter;
- });
+  video.style.filter=currentFilter==="none"?"none":currentFilter;
+ };
 });
 
 // PHOTO CAPTURE
@@ -320,7 +273,6 @@ document.getElementById("capture").onclick=()=>{
  const h=canvas.clientHeight;
  const vw=video.videoWidth;
  const vh=video.videoHeight;
-
  const output=document.createElement("canvas");
  output.width=w*2;
  output.height=h*2;
@@ -335,32 +287,19 @@ document.getElementById("capture").onclick=()=>{
  out.save();
  out.translate(output.width,0);
  out.scale(-1,1);
-
  out.filter=currentFilter==="none"?"none":currentFilter;
-
- out.drawImage(
-  video,sx,sy,cropW,cropH,
-  0,0,output.width,output.height
- );
-
+ out.drawImage(video,sx,sy,cropW,cropH,0,0,output.width,output.height);
  out.filter="none";
-
- out.drawImage(
-  canvas,0,0,canvas.width,canvas.height,
-  0,0,output.width,output.height
- );
-
+ out.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,output.width,output.height);
  out.restore();
 
  output.toBlob(blob=>{
   if(!blob)return;
-
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;
   link.download="FaceSpark-Photo.png";
   link.click();
-
   setTimeout(()=>URL.revokeObjectURL(url),3000);
   status.textContent="PHOTO SAVED";
  },"image/png");
@@ -386,9 +325,7 @@ document.getElementById("filePicker").onchange=e=>{
 };
 
 window.addEventListener("resize",resize);
-
 startCamera();
-
 </script>
 </body>
 </html>

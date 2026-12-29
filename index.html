@@ -1,623 +1,448 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FaceSpark AI Camera</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080a12">
+<title>FaceSpark Pro AI Camera</title>
 
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- background:#080a12;
- color:white;
- font-family:Arial,sans-serif;
- overflow:hidden;
-}
-
-#screen{
- position:relative;
- width:100vw;
- height:100dvh;
- overflow:hidden;
- background:#080a12;
-}
-
-video,#overlay{
- position:absolute;
- width:100%;
- height:100%;
- object-fit:cover;
- transform:scaleX(-1);
-}
-
+body{margin:0;background:#080a12;color:white;font-family:Arial;overflow:hidden}
+#screen{position:relative;width:100vw;height:100dvh;overflow:hidden}
+#camera,#overlay{position:absolute;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #overlay{pointer-events:none}
-
-header{
- position:absolute;
- top:0;
- left:0;
- right:0;
- padding:20px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- z-index:5;
- background:linear-gradient(#000b,transparent);
-}
-
-.logo{
- font-size:25px;
- font-weight:bold;
- color:#8df5ff;
-}
-
-#status{
- font-size:11px;
- color:#9ff6ff;
-}
-
-/* FACE AI BUTTON */
-#faceToggle{
- position:fixed;
- top:100px;
- right:15px;
- z-index:99999;
- border:2px solid #8df5ff;
- background:#10232d;
- color:#8df5ff;
- border-radius:30px;
- padding:15px 22px;
- font-size:15px;
- font-weight:bold;
- display:block;
- box-shadow:0 0 15px #4deaff66;
-}
-
-#faceToggle.off{
- background:#401b25;
- color:#ff9aa8;
- border-color:#ff7085;
-}
-
-#message{
- position:absolute;
- top:43%;
- width:100%;
- text-align:center;
- z-index:2;
- pointer-events:none;
-}
-
-.bottom{
- position:absolute;
- bottom:20px;
- left:0;
- right:0;
- z-index:5;
- text-align:center;
-}
-
-.filters{
- display:flex;
- gap:10px;
- overflow-x:auto;
- padding:12px 15px;
- scrollbar-width:none;
-}
-
+header{position:absolute;top:0;left:0;right:0;padding:18px;display:flex;justify-content:space-between;z-index:10;background:linear-gradient(#000c,transparent)}
+.logo{font-size:24px;font-weight:bold;color:#8df5ff}
+#status{font-size:11px;color:#8df5ff}
+#faceToggle{position:absolute;top:80px;right:15px;z-index:20;border:1px solid #8df5ff;background:#10232d;color:#8df5ff;border-radius:30px;padding:12px 18px;font-weight:bold}
+.off{background:#401b25!important;color:#ff9aa8!important}
+#settings{position:absolute;top:135px;left:10px;z-index:10;display:flex;flex-direction:column;gap:8px}
+.setting{background:#101a2add;border:1px solid #ffffff33;color:white;padding:10px;border-radius:18px;font-size:11px}
+#zoomBox{position:absolute;right:12px;top:43%;z-index:10;display:flex;flex-direction:column;align-items:center;gap:5px}
+#zoom{width:95px;accent-color:#8df5ff}
+#message{position:absolute;top:43%;width:100%;text-align:center;z-index:2;pointer-events:none}
+.bottom{position:absolute;bottom:12px;left:0;right:0;z-index:10;background:linear-gradient(transparent,#080a12dd)}
+.filters{display:flex;gap:9px;overflow-x:auto;padding:14px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
-
-.filter{
- flex-shrink:0;
- padding:10px 15px;
- border-radius:22px;
- border:1px solid #ffffff55;
- background:#17202e;
- color:white;
- font-size:12px;
-}
-
-.filter.active{
- background:#a7f3ff;
- color:#081018;
- border-color:#a7f3ff;
- font-weight:bold;
-}
-
-.controls{
- display:flex;
- align-items:center;
- justify-content:space-evenly;
- padding:10px 25px;
-}
-
-.tool{
- width:48px;
- height:48px;
- border-radius:50%;
- border:1px solid #ffffff66;
- background:#17202e;
- color:white;
- font-size:21px;
-}
-
-#capture{
- width:76px;
- height:76px;
- border-radius:50%;
- background:white;
- border:5px solid #9df5ff;
- box-shadow:0 0 20px #4deaff88;
-}
+.filter{flex-shrink:0;padding:10px 15px;border-radius:22px;border:1px solid #ffffff44;background:#17202e;color:white;font-size:12px}
+.filter.active{background:#a7f3ff;color:#081018;font-weight:bold}
+.controls{display:flex;align-items:center;justify-content:space-evenly;padding:8px}
+.tool{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff66;background:#17202e;color:white;font-size:20px}
+#capture{width:75px;height:75px;border-radius:50%;background:white;border:5px solid #8df5ff;box-shadow:0 0 22px #4deaff88}
+#record{width:48px;height:48px;border-radius:50%;border:2px solid #ff667f;background:#401b25;color:white}
+#record.active{background:red}
+#timer{position:absolute;top:48%;width:100%;text-align:center;font-size:60px;z-index:30}
+#preview{display:none;position:absolute;inset:0;z-index:50;background:#080a12;align-items:center;justify-content:center;flex-direction:column;padding:15px;gap:15px}
+#preview img{max-width:100%;max-height:78%;object-fit:contain}
+#preview button{padding:12px 20px;border-radius:20px;background:#8df5ff;color:#081018;border:0;font-weight:bold}
+#preview .close{background:#30394c;color:white}
+#filePicker{display:none}
 </style>
 </head>
-
 <body>
 
 <div id="screen">
-
 <video id="camera" autoplay playsinline muted></video>
 <canvas id="overlay"></canvas>
 
 <header>
- <div class="logo">FaceSpark ✦</div>
- <div id="status">STARTING AI...</div>
+<div class="logo">✦ FaceSpark</div>
+<div id="status">STARTING...</div>
 </header>
 
 <button id="faceToggle">FACE AI ON</button>
 
-<div id="message">Your Reality. Reimagined.</div>
-
-<div class="bottom">
-
- <div class="filters">
-  <button class="filter active" data-filter="none">Natural</button>
-  <button class="filter" data-filter="brightness(1.18) saturate(1.2)">Glow</button>
-  <button class="filter" data-filter="sepia(.35) saturate(1.3)">Golden</button>
-  <button class="filter" data-filter="saturate(.8) hue-rotate(12deg)">Cool</button>
-  <button class="filter" data-filter="grayscale(1)">B&W</button>
-  <button class="filter" data-filter="saturate(1.8) contrast(1.08)">Vivid</button>
- </div>
-
- <div class="controls">
-  <button class="tool" id="gallery">▧</button>
-  <button id="capture"></button>
-  <button class="tool" id="switch">↻</button>
- </div>
-
+<div id="settings">
+<button class="setting" id="flash">⚡ Flash OFF</button>
+<button class="setting" id="beauty">✨ Beauty ON</button>
+<button class="setting" id="timerBtn">⏱ Timer OFF</button>
 </div>
 
-<input id="filePicker" type="file" accept="image/*" hidden>
+<div id="zoomBox">
+<span id="zoomLabel">1.0x</span>
+<input type="range" id="zoom" min="1" max="3" step=".1" value="1">
+</div>
 
+<div id="message">Your Reality. Reimagined.</div>
+<div id="timer"></div>
+
+<div class="bottom">
+<div class="filters">
+<button class="filter active" data-filter="none">Natural</button>
+<button class="filter" data-filter="brightness(1.18) saturate(1.3)">Glow</button>
+<button class="filter" data-filter="sepia(.4) saturate(1.4)">Golden</button>
+<button class="filter" data-filter="saturate(.7) hue-rotate(180deg)">Cool</button>
+<button class="filter" data-filter="grayscale(1)">B&W</button>
+<button class="filter" data-filter="saturate(1.8) contrast(1.1)">Vivid</button>
+<button class="filter" data-filter="contrast(1.3) brightness(.9)">Cinema</button>
+<button class="filter" data-filter="sepia(.2) contrast(1.2)">Vintage</button>
+</div>
+
+<div class="controls">
+<button class="tool" id="gallery">▧</button>
+<button id="capture"></button>
+<button id="record">●</button>
+<button class="tool" id="switch">↻</button>
+</div>
+</div>
+
+<input type="file" id="filePicker" accept="image/*">
+
+<div id="preview">
+<img id="previewImage">
+<button id="saveImage">DOWNLOAD PHOTO</button>
+<button class="close" id="closePreview">CLOSE</button>
+</div>
 </div>
 
 <script type="module">
-
 import {
- FaceLandmarker,
- ObjectDetector,
- FilesetResolver
+ FaceLandmarker,ObjectDetector,FilesetResolver
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
-const video=document.getElementById("camera");
-const canvas=document.getElementById("overlay");
+const $=id=>document.getElementById(id);
+const video=$("camera"),canvas=$("overlay");
 const ctx=canvas.getContext("2d");
-const status=document.getElementById("status");
-const message=document.getElementById("message");
-const faceToggle=document.getElementById("faceToggle");
-
-let tracker=null;
-let detector=null;
-let stream=null;
-
-let facing="user";
-let running=false;
-let busy=false;
-
-let faceEnabled=true;
-let currentFilter="none";
-
-let lastDetection=0;
-let latestObjects=[];
-let lastFaceResult=null;
+let tracker=null,detector=null,stream=null;
+let facing="user",running=false,busy=false;
+let faceEnabled=true,beautyEnabled=true;
+let currentFilter="none",torchOn=false;
+let timerSeconds=0,mediaRecorder=null;
+let recordedChunks=[],recording=false;
+let lastDetection=0,latestObjects=[];
+let zoomValue=1,currentPhotoURL=null;
+let animationId=null,recordStream=null;
 
 function resize(){
- const dpr=window.devicePixelRatio||1;
+ const dpr=devicePixelRatio||1;
  canvas.width=canvas.clientWidth*dpr;
  canvas.height=canvas.clientHeight*dpr;
 }
 
 async function setupAI(){
-
- status.textContent="LOADING AI...";
-
- const vision=await FilesetResolver.forVisionTasks(
- "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
- );
-
+ $("status").textContent="LOADING AI...";
  try{
-
-  tracker=await FaceLandmarker.createFromOptions(vision,{
-   baseOptions:{
-    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-    delegate:"GPU"
-   },
-   runningMode:"VIDEO",
-   numFaces:1
-  });
-
+  const vision=await FilesetResolver.forVisionTasks(
+   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+  try{
+   tracker=await FaceLandmarker.createFromOptions(vision,{
+    baseOptions:{
+     modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+     delegate:"GPU"
+    },
+    runningMode:"VIDEO",numFaces:2
+   });
+  }catch(e){
+   tracker=await FaceLandmarker.createFromOptions(vision,{
+    baseOptions:{
+     modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
+    },
+    runningMode:"VIDEO",numFaces:2
+   });
+  }
+  try{
+   detector=await ObjectDetector.createFromOptions(vision,{
+    baseOptions:{
+     modelAssetPath:"https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
+     delegate:"CPU"
+    },
+    runningMode:"VIDEO",scoreThreshold:.55
+   });
+  }catch(e){console.log("Object detector unavailable",e)}
+  $("status").textContent="AI READY";
  }catch(e){
-
-  tracker=await FaceLandmarker.createFromOptions(vision,{
-   baseOptions:{
-    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
-   },
-   runningMode:"VIDEO",
-   numFaces:1
-  });
-
+  console.error(e);
+  $("status").textContent="AI UNAVAILABLE";
  }
-
- try{
-
-  detector=await ObjectDetector.createFromOptions(vision,{
-   baseOptions:{
-    modelAssetPath:"https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
-    delegate:"CPU"
-   },
-   runningMode:"VIDEO",
-   scoreThreshold:0.5
-  });
-
- }catch(e){
-
-  console.log("Object detector unavailable",e);
-
- }
-
- status.textContent="AI READY";
 }
 
 async function startCamera(){
-
  if(busy)return;
-
- busy=true;
- running=false;
-
+ busy=true;running=false;
+ if(animationId)cancelAnimationFrame(animationId);
  try{
-
+  if(stream)stream.getTracks().forEach(t=>t.stop());
   if(!tracker)await setupAI();
-
-  if(stream){
-   stream.getTracks().forEach(t=>t.stop());
-  }
-
   stream=await navigator.mediaDevices.getUserMedia({
    audio:false,
-   video:{
-    facingMode:facing,
-    width:{ideal:1280},
-    height:{ideal:720}
-   }
+   video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}}
   });
-
   video.srcObject=stream;
-
   await video.play();
-
   resize();
+  applyZoom();
+  $("message").style.display="none";
+  busy=false;running=true;
+  $("status").textContent="CAMERA READY";
+  animationId=requestAnimationFrame(render);
+ }catch(e){
+  console.error(e);busy=false;
+  $("status").textContent="CAMERA ERROR";
+  $("message").style.display="block";
+  $("message").textContent="Allow camera permission and use HTTPS.";
+ }
+}
 
-  message.style.display="none";
+function getGeometry(w,h){
+ const vw=video.videoWidth,vh=video.videoHeight;
+ const scale=Math.max(w/vw,h/vh);
+ return {scale,ox:(w-vw*scale)/2,oy:(h-vh*scale)/2};
+}
 
-  running=true;
-  busy=false;
+function drawFace(face,g,dpr){
+ const point=i=>{
+  const p=face[i];
+  return {x:(p.x*video.videoWidth*g.scale+g.ox)*dpr,
+          y:(p.y*video.videoHeight*g.scale+g.oy)*dpr};
+ };
+ if(beautyEnabled){
+  ctx.fillStyle="#70f5ff";
+  for(let i=0;i<face.length;i+=5){
+   const p=point(i);
+   ctx.beginPath();ctx.arc(p.x,p.y,1.1*dpr,0,Math.PI*2);ctx.fill();
+  }
+ }
+ const left=point(33),right=point(263);
+ const lt=point(159),rt=point(386);
+ const lb=point(145),rb=point(374);
+ ctx.strokeStyle="#8df5ff";ctx.lineWidth=3*dpr;
+ ctx.shadowColor="#00ddff";ctx.shadowBlur=7*dpr;
+ function lens(a,b,c,d){
+  ctx.beginPath();ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);
+  ctx.lineTo(d.x,d.y);ctx.closePath();ctx.stroke();
+ }
+ lens(left,lt,point(133),lb);
+ lens(right,rt,point(362),rb);
+ ctx.beginPath();ctx.moveTo(left.x,left.y);
+ ctx.lineTo(right.x,right.y);ctx.stroke();
+ ctx.shadowBlur=0;
+}
 
-  requestAnimationFrame(render);
-
- }catch(error){
-
-  busy=false;
-  status.textContent="CAMERA ERROR";
-
-  message.style.display="block";
-  message.textContent="Allow camera access and reload.";
-
-  console.error(error);
-
+function drawObjects(g,dpr){
+ for(const item of latestObjects){
+  const b=item.boundingBox;
+  const x=(b.originX*g.scale+g.ox)*dpr;
+  const y=(b.originY*g.scale+g.oy)*dpr;
+  const w=b.width*g.scale*dpr,h=b.height*g.scale*dpr;
+  ctx.strokeStyle="#8df5ff";ctx.lineWidth=2*dpr;
+  ctx.strokeRect(x,y,w,h);
+  const c=item.categories?.[0];
+  if(c){
+   ctx.fillStyle="#8df5ff";
+   ctx.font=`${12*dpr}px Arial`;
+   ctx.fillText(c.categoryName+" "+Math.round(c.score*100)+"%",x,y-6*dpr);
+  }
  }
 }
 
 function render(){
-
  if(!running)return;
-
  if(video.readyState>=2){
-
-  const now=performance.now();
-
-  const dpr=window.devicePixelRatio||1;
-  const vw=video.videoWidth;
-  const vh=video.videoHeight;
-  const cw=canvas.clientWidth;
-  const ch=canvas.clientHeight;
-
-  const scale=Math.max(cw/vw,ch/vh);
-  const ox=(cw-vw*scale)/2;
-  const oy=(ch-vh*scale)/2;
-
+  const now=performance.now(),dpr=devicePixelRatio||1;
+  const g=getGeometry(canvas.clientWidth,canvas.clientHeight);
   ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  /* FACE AI */
-
   if(faceEnabled&&tracker){
-
    try{
-
     const result=tracker.detectForVideo(video,now);
-    lastFaceResult=result;
-
     if(result.faceLandmarks.length){
-
-     status.textContent="FACE DETECTED";
-
-     for(const face of result.faceLandmarks){
-
-      ctx.fillStyle="#62f5ff";
-
-      for(const p of face){
-
-       ctx.beginPath();
-
-       ctx.arc(
-        (p.x*vw*scale+ox)*dpr,
-        (p.y*vh*scale+oy)*dpr,
-        1.3*dpr,
-        0,
-        Math.PI*2
-       );
-
-       ctx.fill();
-
-      }
-
-     }
-
-    }else{
-
-     status.textContent="SCANNING FACE";
-
-    }
-
-   }catch(e){
-
-    status.textContent="FACE AI ERROR";
-    console.log(e);
-
-   }
-
-  }else{
-
-   status.textContent="FACE AI OFF";
-   lastFaceResult=null;
-
-  }
-
-  /* OBJECT DETECTION */
-
-  if(detector&&now-lastDetection>250){
-
+     $("status").textContent="FACE DETECTED";
+     result.faceLandmarks.forEach(f=>drawFace(f,g,dpr));
+    }else $("status").textContent="SCANNING FACE";
+   }catch(e){console.log(e)}
+  }else $("status").textContent="FACE AI OFF";
+  if(detector&&now-lastDetection>350){
    lastDetection=now;
-
    try{
-
-    const result=detector.detectForVideo(video,now);
-    latestObjects=result.detections||[];
-
-   }catch(e){
-
-    console.log(e);
-
-   }
-
+    latestObjects=detector.detectForVideo(video,now).detections||[];
+   }catch(e){console.log(e)}
   }
-
-  for(const item of latestObjects){
-
-   const box=item.boundingBox;
-
-   const x=(box.originX*scale+ox)*dpr;
-   const y=(box.originY*scale+oy)*dpr;
-   const w=box.width*scale*dpr;
-   const h=box.height*scale*dpr;
-
-   ctx.strokeStyle="#a7f3ff";
-   ctx.lineWidth=2*dpr;
-
-   ctx.strokeRect(x,y,w,h);
-
-   const category=item.categories?.[0];
-
-   if(category){
-
-    ctx.font=`${13*dpr}px Arial`;
-    ctx.fillStyle="#a7f3ff";
-
-    ctx.fillText(
-     category.categoryName+" "+Math.round(category.score*100)+"%",
-     x,
-     y-6*dpr
-    );
-
-   }
-
-  }
-
+  drawObjects(g,dpr);
  }
-
- requestAnimationFrame(render);
-
+ animationId=requestAnimationFrame(render);
 }
 
-/* FACE AI ON/OFF */
-
-faceToggle.onclick=()=>{
-
+$("faceToggle").onclick=()=>{
  faceEnabled=!faceEnabled;
-
- faceToggle.textContent=
- faceEnabled?"FACE AI ON":"FACE AI OFF";
-
- faceToggle.classList.toggle("off",!faceEnabled);
-
- if(!faceEnabled){
-
-  lastFaceResult=null;
-
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-
-  status.textContent="FACE AI OFF";
-
- }
-
+ $("faceToggle").textContent=faceEnabled?"FACE AI ON":"FACE AI OFF";
+ $("faceToggle").classList.toggle("off",!faceEnabled);
+ if(!faceEnabled)ctx.clearRect(0,0,canvas.width,canvas.height);
 };
 
-/* FILTERS */
+$("beauty").onclick=()=>{
+ beautyEnabled=!beautyEnabled;
+ $("beauty").textContent=beautyEnabled?"✨ Beauty ON":"✨ Beauty OFF";
+};
 
-document.querySelectorAll(".filter").forEach(button=>{
-
- button.onclick=()=>{
-
-  document.querySelectorAll(".filter").forEach(b=>{
-   b.classList.remove("active");
-  });
-
-  button.classList.add("active");
-
-  currentFilter=button.dataset.filter;
-
-  video.style.filter=
-   currentFilter==="none"?"none":currentFilter;
-
+document.querySelectorAll(".filter").forEach(btn=>{
+ btn.onclick=()=>{
+  document.querySelectorAll(".filter").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  currentFilter=btn.dataset.filter;
+  video.style.filter=currentFilter;
  };
-
 });
 
-/* PHOTO CAPTURE */
-
-document.getElementById("capture").onclick=()=>{
-
- if(!running||video.readyState<2){
-
-  status.textContent="CAMERA NOT READY";
-  return;
-
+function applyZoom(){
+ if(!stream)return;
+ const track=stream.getVideoTracks()[0];
+ const caps=track.getCapabilities?.();
+ if(caps?.zoom){
+  const z=Math.min(caps.zoom.max,Math.max(caps.zoom.min,zoomValue));
+  track.applyConstraints({advanced:[{zoom:z}]}).catch(console.log);
  }
+}
+$("zoom").oninput=e=>{
+ zoomValue=+e.target.value;
+ $("zoomLabel").textContent=zoomValue.toFixed(1)+"x";
+ applyZoom();
+};
 
- const w=canvas.clientWidth;
- const h=canvas.clientHeight;
+$("flash").onclick=async()=>{
+ if(!stream)return;
+ const track=stream.getVideoTracks()[0];
+ const caps=track.getCapabilities?.();
+ if(!caps?.torch){$("status").textContent="FLASH NOT SUPPORTED";return}
+ try{
+  torchOn=!torchOn;
+  await track.applyConstraints({advanced:[{torch:torchOn}]});
+  $("flash").textContent=torchOn?"⚡ Flash ON":"⚡ Flash OFF";
+ }catch(e){console.log(e)}
+};
 
- const vw=video.videoWidth;
- const vh=video.videoHeight;
+$("timerBtn").onclick=()=>{
+ timerSeconds=timerSeconds===0?3:timerSeconds===3?10:0;
+ $("timerBtn").textContent="⏱ Timer "+(timerSeconds?timerSeconds+"s":"OFF");
+};
 
+function makePhoto(){
+ if(!running||video.readyState<2)return;
+ const w=canvas.clientWidth*2,h=canvas.clientHeight*2;
  const output=document.createElement("canvas");
-
- output.width=w*2;
- output.height=h*2;
-
+ output.width=w;output.height=h;
  const out=output.getContext("2d");
-
- const scale=Math.max(w/vw,h/vh);
-
- const cropW=w/scale;
- const cropH=h/scale;
-
- const sx=(vw-cropW)/2;
- const sy=(vh-cropH)/2;
-
- out.save();
-
- out.translate(output.width,0);
- out.scale(-1,1);
-
- out.filter=currentFilter==="none"?"none":currentFilter;
-
- out.drawImage(
-  video,
-  sx,sy,cropW,cropH,
-  0,0,output.width,output.height
- );
-
+ const g=getGeometry(w,h);
+ out.save();out.translate(w,0);out.scale(-1,1);
+ out.filter=currentFilter;
+ out.drawImage(video,0,0,video.videoWidth,video.videoHeight,
+  g.ox,g.oy,video.videoWidth*g.scale,video.videoHeight*g.scale);
  out.filter="none";
-
- out.drawImage(
-  canvas,
-  0,0,canvas.width,canvas.height,
-  0,0,output.width,output.height
- );
-
+ out.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,w,h);
  out.restore();
-
  output.toBlob(blob=>{
-
   if(!blob)return;
+  if(currentPhotoURL)URL.revokeObjectURL(currentPhotoURL);
+  currentPhotoURL=URL.createObjectURL(blob);
+  $("previewImage").src=currentPhotoURL;
+  $("preview").style.display="flex";
+  $("status").textContent="PHOTO CAPTURED";
+ },"image/jpeg",.95);
+}
 
-  const url=URL.createObjectURL(blob);
-
-  const link=document.createElement("a");
-
-  link.href=url;
-  link.download="FaceSpark-Photo.png";
-
-  link.click();
-
-  setTimeout(()=>URL.revokeObjectURL(url),3000);
-
-  status.textContent="PHOTO SAVED";
-
- },"image/png");
-
-};
-
-/* CAMERA SWITCH */
-
-document.getElementById("switch").onclick=()=>{
-
- facing=facing==="user"?"environment":"user";
-
- startCamera();
-
-};
-
-/* GALLERY */
-
-document.getElementById("gallery").onclick=()=>{
-
- document.getElementById("filePicker").click();
-
-};
-
-document.getElementById("filePicker").onchange=e=>{
-
- const file=e.target.files[0];
-
- if(file){
-
-  const url=URL.createObjectURL(file);
-
-  window.open(url,"_blank");
-
+$("capture").onclick=async()=>{
+ if(timerSeconds){
+  for(let i=timerSeconds;i>0;i--){
+   $("timer").textContent=i;
+   await new Promise(r=>setTimeout(r,1000));
+  }
+  $("timer").textContent="";
  }
+ makePhoto();
+};
 
+$("saveImage").onclick=()=>{
+ if(!currentPhotoURL)return;
+ const a=document.createElement("a");
+ a.href=currentPhotoURL;
+ a.download="FaceSpark-"+Date.now()+".jpg";
+ a.click();
+};
+
+$("closePreview").onclick=()=>{$("preview").style.display="none"};
+
+const recordCanvas=document.createElement("canvas");
+const recordCtx=recordCanvas.getContext("2d");
+let recordingAnimation=null;
+
+function drawRecordingFrame(){
+ if(!recording||video.readyState<2)return;
+ const w=recordCanvas.width,h=recordCanvas.height;
+ const g=getGeometry(w,h);
+ recordCtx.clearRect(0,0,w,h);
+ recordCtx.save();recordCtx.translate(w,0);recordCtx.scale(-1,1);
+ recordCtx.filter=currentFilter;
+ recordCtx.drawImage(video,0,0,video.videoWidth,video.videoHeight,
+  g.ox,g.oy,video.videoWidth*g.scale,video.videoHeight*g.scale);
+ recordCtx.filter="none";
+ recordCtx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,w,h);
+ recordCtx.restore();
+ recordingAnimation=requestAnimationFrame(drawRecordingFrame);
+}
+
+async function startRecording(){
+ if(!running)return;
+ try{
+  recordCanvas.width=canvas.clientWidth*2;
+  recordCanvas.height=canvas.clientHeight*2;
+  recordStream=recordCanvas.captureStream(30);
+  const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"]
+   .find(t=>MediaRecorder.isTypeSupported(t));
+  mediaRecorder=new MediaRecorder(recordStream,mime?{mimeType:mime}:{});
+  recordedChunks=[];
+  mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data)};
+  mediaRecorder.onstop=()=>{
+   const blob=new Blob(recordedChunks,{type:mediaRecorder.mimeType||"video/webm"});
+   const url=URL.createObjectURL(blob);
+   const a=document.createElement("a");
+   a.href=url;a.download="FaceSpark-Video.webm";a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),5000);
+   recordStream.getTracks().forEach(t=>t.stop());
+   $("status").textContent="VIDEO SAVED";
+  };
+  recording=true;drawRecordingFrame();mediaRecorder.start(1000);
+  $("record").classList.add("active");
+  $("status").textContent="RECORDING...";
+ }catch(e){console.error(e);recording=false}
+}
+
+function stopRecording(){
+ if(mediaRecorder&&mediaRecorder.state!=="inactive"){
+  recording=false;cancelAnimationFrame(recordingAnimation);
+  mediaRecorder.stop();$("record").classList.remove("active");
+ }
+}
+
+$("record").onclick=()=>recording?stopRecording():startRecording();
+
+$("switch").onclick=()=>{
+ facing=facing==="user"?"environment":"user";
+ startCamera();
+};
+
+$("gallery").onclick=()=>$("filePicker").click();
+
+$("filePicker").onchange=e=>{
+ const file=e.target.files?.[0];
+ if(!file)return;
+ if(currentPhotoURL)URL.revokeObjectURL(currentPhotoURL);
+ currentPhotoURL=URL.createObjectURL(file);
+ $("previewImage").src=currentPhotoURL;
+ $("preview").style.display="flex";
+ e.target.value="";
 };
 
 window.addEventListener("resize",resize);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden&&recording)stopRecording();
+});
+window.addEventListener("beforeunload",()=>{
+ running=false;
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+});
 
 startCamera();
-
 </script>
 </body>
 </html>
